@@ -60,7 +60,7 @@ const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFract
 const lastDay=(y,m)=>new Date(y,m+1,0).getDate();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fd=d=>d.toLocaleDateString('en-PH',{month:'short',day:'numeric'});
-const DEF={goals:[0,0],two:false,ppl:['Partner','Ako'],logs:[],extras:{},pays:{},cash:{},items:[
+const DEF={goals:[0,0],two:false,ppl:['JV','PJ'],logs:[],extras:{},pays:{},cash:{},items:[
 {id:'dental',n:'Dental',t:'month',a:1100,sp:'half',w:false},
 {id:'rent',n:'Rent',t:'month',a:6200,sp:'p15',w:false,due:1},
 {id:'grocery',n:'Grocery',t:'each',a:1500,w:false},
@@ -73,7 +73,7 @@ const DEF={goals:[0,0],two:false,ppl:['Partner','Ako'],logs:[],extras:{},pays:{}
 {id:'water',n:'Mineral water',t:'unit',q:3,a:40,w:true},
 {id:'bills',n:'Bills (kuryente/tubig)',t:'month',a:5900,sp:'p30',w:false}].map(i=>({who:'a',...i}))};
 let S=null,tab='pay',P=cur(),AR='m0';
-function mig(){S.logs=S.logs||[];S.extras=S.extras||{};S.pays=S.pays||{};S.cash=S.cash||{};S.ppl=S.ppl||['Partner','Ako'];S.goals=S.goals||[S.goal||0,0];S.two=!!S.two;S.items.forEach(i=>i.who=i.who||'a');let ch=0;Object.values(S.extras).forEach(a=>a.forEach(x=>{if(!x.id){x.id=uid();ch=1}}));if(ch)save()}
+function mig(){S.logs=S.logs||[];S.extras=S.extras||{};S.pays=S.pays||{};S.cash=S.cash||{};S.ppl=S.ppl||['JV','PJ'];if(S.ppl[0]=='Partner'&&S.ppl[1]=='Ako')S.ppl=['JV','PJ'];S.me=S.me||{};S.goals=S.goals||[S.goal||0,0];S.two=!!S.two;S.items.forEach(i=>i.who=i.who||'a');let ch=0;Object.values(S.extras).forEach(a=>a.forEach(x=>{if(!x.id){x.id=uid();ch=1}}));if(ch)save()}
 function step(p,d){const i=p.y*24+p.m*2+p.k+d;return{y:Math.floor(i/24),m:Math.floor(i%24/2),k:i%2}}
 function cur(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),e=Math.min(30,lastDay(y,m)),d=n.getDate();return d<15?step({y,m,k:0},-1):{y,m,k:d>=e?1:0}}
 function period(p){const e=Math.min(30,lastDay(p.y,p.m));let s,t;
@@ -99,28 +99,31 @@ function compute(p){const pr=period(p),k=p.k,pk=pr.key,rows=[],rem=[],per=[{n:0,
  (S.extras[pk]||[]).forEach((x,i)=>add({n:x.n,a:x.a,w:x.w,who:x.who||'a',d:'Extra',x:i,eid:x.id}));
  return{pr,pk,rows,rem,per,tot:per[0].n+per[1].n,wd:per[0].w+per[1].w}}
 function save(){return ref.set(JSON.parse(JSON.stringify(S)))}
-function render(){if(!S)return;$('#view').innerHTML=({pay:vPay,sp:vSpend,ins:vIns,set:vSet})[tab]();
+function askMe(){$('#rm').style.display='block';$('#rm').innerHTML=`<div class="card" style="max-width:340px;margin:20vh auto;text-align:center"><h2>Sino ka? 👋</h2><p class="mut">Isang beses lang ito sa account na ito.</p><button style="width:100%;margin:4px 0" onclick="setMe(1)">Ako si ${S.ppl[1]}</button><button style="width:100%;margin:4px 0" onclick="setMe(0)">Ako si ${S.ppl[0]}</button></div>`}
+function setMe(i){S.me[auth.currentUser.uid]=i;$('#rm').style.display='none';save()}
+function render(){if(!S)return;if(S.me[auth.currentUser.uid]===undefined){askMe();return}$('#view').innerHTML=({pay:vPay,sp:vSpend,ins:vIns,set:vSet})[tab]();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
 function setTab(t){tab=t;render();scrollTo(0,0)}
 function move(d){P=step(P,d);render()}
 function vPay(){const c=compute(P),pr=c.pr,pk=c.pk,np=S.two?2:1;
  const cards=[...Array(np).keys()].map(i=>{const pay=S.pays[pk+i]||0,left=pay-c.per[i].n,gap=S.goals[i]-left;
-  return `<div class="card"><div class="row"><b>${S.two?S.ppl[i]:'Sahod'}</b><span class="mut">Kailangan: ${peso(c.per[i].n)}${S.two?' · 💵 '+peso(c.per[i].w):''}</span></div>
+  return `<div class="card"><div class="row"><b>${S.two?S.ppl[i]:'Sahod ni '+S.ppl[0]}</b><span class="mut">Kailangan: ${peso(c.per[i].n)}${S.two?' · 💵 '+peso(c.per[i].w):''}</span></div>
   <div class="row" style="margin-top:6px"><span>Sahod ngayon</span><input type="number" inputmode="decimal" style="width:130px" value="${pay||''}" placeholder="₱0" onchange="setPay(${i},this.value)"></div>
   ${pay?`<div class="row" style="margin-top:6px"><span>Matitira (savings)</span><span class="${left>=0?'ok':'bad'}">${peso(left)}</span></div>${S.goals[i]?`<div class="mut">Goal ${peso(S.goals[i])}: ${gap<=0?'<span class="ok">Abot! 🎉</span>':'<span class="bad">kulang ng '+peso(gap)+'</span>'}</div>`:''}`:''}</div>`}).join('');
  const sv=S.two&&(S.pays[pk+0]||S.pays[pk+1])?`<div class="card"><div class="row"><b>Kabuuang savings natin</b><b class="ok">${peso((S.pays[pk+0]||0)+(S.pays[pk+1]||0)-c.tot)}</b></div></div>`:'';
  return `<div class="nav"><button class="g" onclick="move(-1)">‹</button><b>${P.k?'Katapusan':'15th'} payout<br><span class="mut">${fd(pr.s)} – ${fd(pr.t)} · ${pr.days} araw · ${pr.fri} Biyernes</span></b><button class="g" onclick="move(1)">›</button></div>
- <div class="card hero"><div class="mut">Ilabas (withdraw) ngayon</div><div class="big">${peso(c.wd)}</div>
- <div class="row" style="margin-top:8px"><span class="mut">Kabuuan: <b>${peso(c.tot)}</b></span><span class="mut">Online/card: <b>${peso(c.tot-c.wd)}</b></span></div>
+ <div class="card hero"><div class="mut">Kabuuang kailangan ngayong payout</div><div class="big">${peso(c.tot)}</div>
+ <div class="g2" style="margin-top:10px"><div style="background:#fff8;border-radius:12px;padding:8px 10px"><div class="mut">💵 Ilabas (withdraw)</div><b style="font-size:18px">${peso(c.wd)}</b></div><div style="background:#fff8;border-radius:12px;padding:8px 10px"><div class="mut">💳 Online / Card</div><b style="font-size:18px">${peso(c.tot-c.wd)}</b></div></div>
  <button onclick="receipt()" style="margin-top:10px;width:100%;background:var(--wdi)">🧾 Gawing resibo (image)</button></div>
  ${cards}${sv}
  ${c.rem.length?`<div class="card"><h2>🔔 Paalala</h2>${c.rem.map(it=>`<div class="mut"><b>${it.n}</b> (${peso(it.a)}) — naka-save na mula sa nakaraang payout. Bayaran lang ngayon, hindi na kasama sa total.</div>`).join('')}</div>`:''}
  <div class="card"><div class="row"><h2>Listahan</h2><button class="g" onclick="addExtra()">+ Extra</button></div>
  ${c.rows.map(r=>{const ac=r.id||r.eid?actual(r.id||r.eid,pr):0;return `<div class="item"><div class="row"><b>${r.n}</b><b>${peso(r.a)}</b></div>
  <div class="row"><span class="mut">${r.d}${S.two?' · '+whoL(r.who):''}${ac?` · actual ${peso(ac)}`:''}</span><span><span class="tag ${r.w?'w':'o'}">${r.w?'💵 Withdraw':'💳 Online'}</span></span></div>
- <div style="text-align:right;margin-top:4px">${r.id?`<button class="g" onclick="editBase('${r.id}')">✎ base</button> `:''}${r.id&&!r.w&&!ac?`<button class="g" onclick="paid('${r.id}',${r.a})">✓ Bayad na</button> `:''}${r.id&&r.id!='food'?`<button class="g" onclick="addActual('${r.id}')">+ actual</button>`:''}${r.x!==undefined?`<button class="g" onclick="delExtra(${r.x})">✕</button>`:''}</div>
+ <div style="text-align:right;margin-top:4px">${r.id?`<button class="g" onclick="editBase('${r.id}')">✎ base</button> `:''}${r.id&&!r.w&&!ac?`<button class="g" onclick="paid('${r.id}',${r.a})">✓ Bayad na</button> `:''}${r.id||r.eid?`<button class="g" onclick="goSpend('${r.id||r.eid}')">+ gastos</button>`:''}${r.x!==undefined?`<button class="g" onclick="delExtra(${r.x})">✕</button>`:''}</div>
  ${r.sg?`<div class="sug">💡 Suggest: <b>${peso(r.sg.v)}</b> (base sa ${r.sg.n} nakaraang payout) <button class="g" onclick="useSug('${r.id}',${r.sg.v})">Gamitin</button></div>`:''}</div>`}).join('')}</div>`}
 function setPay(i,v){S.pays[period(P).key+i]=parseFloat(v)||0;save()}
+function goSpend(id){tab='sp';render();scrollTo(0,0);const e=$('#si');if(e)e.value=id}
 function addActual(id){const v=parseFloat(prompt('Magkano ang actual na nagastos? (₱)'));if(isNaN(v))return;S.logs.push({id:uid(),d:iso(new Date()),i:id,a:v});save()}
 function paid(id,a){S.logs.push({id:uid(),d:iso(new Date()),i:id,a,n:'Bayad na'});save()}
 function editBase(id){const it=S.items.find(i=>i.id==id),L={day:'Magkano kada araw?',fri:'Magkano kada Biyernes?',unit:'Magkano ang presyo bawat isa (kilo/piraso/galon)?',each:'Magkano kada payout?',month:'Magkano kada buwan?'}[it.t],v=parseFloat(prompt(L,it.a));if(isNaN(v))return;it.a=v;
@@ -154,10 +157,11 @@ function vIns(){const[a,b,da,db_]=rng(AR),L=S.logs.filter(l=>l.d>=a&&l.d<=b),by=
  <div class="card"><h2>Bawat item</h2>${ids.map(id=>{const w=findIt(id).w;return `<div style="margin-bottom:8px"><div class="row"><span>${nm(id)} <span class="tag ${w?'w':'o'}">${w?'Cash':'Online'}</span></span><b>${peso(by[id])}</b></div><div class="bar ${w?'c':''}" style="width:${by[id]/by[ids[0]]*100}%"></div></div>`}).join('')}</div>`:'<div class="card mut">Wala pang naitala sa panahong ito. Gamitin ang "Gastos" tab o "✓ Bayad na" sa Payout.</div>'}
  <div class="card"><h2>Linggu-linggo (6 na linggo)</h2><div class="tb">${wk.map(w=>`<div style="height:${w.v/mx*100}%" title="${peso(w.v)}"></div>`).join('')}</div><div class="tb" style="height:auto;margin-top:4px">${wk.map(w=>`<span class="mut" style="flex:1;text-align:center;font-size:11px">${w.l}</span>`).join('')}</div></div>
  ${fdays?`<div class="card"><b>Average pagkain kada araw:</b> ${peso(fl.reduce((s,l)=>s+l.a,0)/fdays)} <span class="mut">(${fdays} araw na naitala)</span><div class="mut">Ang mga 💡 suggestion ay nasa Payout tab, katabi ng bawat item.</div></div>`:''}`}
-function vSet(){const T={day:'Kada araw',fri:'Kada Biyernes',unit:'Dami × presyo',each:'Pareho kada payout',month:'Buwanan'};
- return `<div class="card"><h2>Kami</h2><div class="g2"><input value="${S.ppl[0]}" onchange="S.ppl[0]=this.value;save()"><input value="${S.ppl[1]}" onchange="S.ppl[1]=this.value;save()"></div>
- <label class="row" style="margin:8px 0;justify-content:flex-start"><input type="checkbox" style="width:auto" ${S.two?'checked':''} onchange="S.two=this.checked;save()"> May sahod na rin ako (hatiin ang gastos)</label>
- <div class="mut">Savings goal kada payout</div><div class="g2"><input type="number" inputmode="decimal" value="${S.goals[0]||''}" placeholder="${S.ppl[0]}" onchange="S.goals[0]=parseFloat(this.value)||0;save()"><input type="number" inputmode="decimal" value="${S.goals[1]||''}" placeholder="${S.ppl[1]}" onchange="S.goals[1]=parseFloat(this.value)||0;save()"></div></div>
+function vSet(){const me=S.me[auth.currentUser.uid];const T={day:'Kada araw',fri:'Kada Biyernes',unit:'Dami × presyo',each:'Pareho kada payout',month:'Buwanan'};
+ return `<div class="card"><h2>Ikaw si ${S.ppl[me]} 👋</h2>
+ ${me==1?`<label class="row" style="margin:8px 0;justify-content:flex-start"><input type="checkbox" style="width:auto" ${S.two?'checked':''} onchange="S.two=this.checked;save()"> May sahod na rin ako (hatiin ang gastos)</label>`:''}
+ ${me==0||S.two?`<div class="mut">Savings goal ko kada payout</div><input type="number" inputmode="decimal" value="${S.goals[me]||''}" placeholder="₱0" onchange="S.goals[${me}]=parseFloat(this.value)||0;save()">`:''}
+ <button class="g" style="margin-top:10px" onclick="delete S.me[auth.currentUser.uid];save()">Hindi ako si ${S.ppl[me]}</button></div>
  ${S.items.map(it=>`<div class="card"><input value="${it.n}" onchange="upd('${it.id}','n',this.value)" style="font-weight:800"><div class="g2" style="margin-top:6px">
  <select onchange="upd('${it.id}','t',this.value)">${Object.keys(T).map(k=>`<option value="${k}" ${k==it.t?'selected':''}>${T[k]}</option>`).join('')}</select>
  <input type="number" inputmode="decimal" value="${it.a}" onchange="upd('${it.id}','a',parseFloat(this.value)||0)"></div>
