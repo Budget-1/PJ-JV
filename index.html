@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4F6F52">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Budget Namin</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF2EA;--card:#FBFCF8;--ink:#2F3B30;--mut:#6B7A6C;--sage:#7C9A7E;--deep:#4F6F52;--line:#DCE4D6;--wd:#F3DFA2;--wdi:#6A5316;--on:#D9E6EE;--oni:#2E4A5C}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+body.calc{padding-bottom:calc(330px + env(safe-area-inset-bottom))}
+#view{padding:14px;max-width:560px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
+.big{font-size:34px;font-weight:800;color:var(--wdi);line-height:1.1}
+.hero{background:var(--wd);border-color:#E6CF86}.hero .mut{color:var(--wdi)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item{padding:10px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}
+.tag{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px}.w{background:var(--wd);color:var(--wdi)}.o{background:var(--on);color:var(--oni)}
+button,select,input{font:inherit;color:inherit}
+button{border:0;background:var(--deep);color:#fff;border-radius:12px;padding:9px 14px;font-weight:600}
+button.g{background:transparent;color:var(--deep);border:1px solid var(--sage);padding:5px 10px;font-size:13px}
+input,select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;width:100%}
+.nav{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:10px}
+.nav b{font-size:16px;text-align:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:12px 4px;font-size:13px}nav button.on{color:var(--deep);font-weight:800}
+#calc{display:none;position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--sage);padding:10px;z-index:4}
+body.calc #calc{display:block}
+#calc .d{text-align:right;font-size:22px;font-weight:800;min-height:32px}#calc .e{text-align:right;color:var(--mut);min-height:18px}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:420px;margin:6px auto 0}
+.k button{background:#E4ECDF;color:var(--ink);padding:11px 0;font-size:18px}.k .op{background:var(--sage);color:#fff}.k .eq{background:var(--deep);grid-column:span 2}
+#fab{position:fixed;right:14px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:6;border-radius:99px;padding:12px 16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ok{color:var(--deep);font-weight:800}.bad{color:#A5502F;font-weight:800}
+#login{max-width:340px;margin:18vh auto;padding:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chips button{background:#E4ECDF;color:var(--ink);padding:7px 12px;font-size:13px}.chips button.on{background:var(--deep);color:#fff}
+.bar{height:10px;border-radius:6px;background:var(--on);margin-top:3px}.bar.c{background:#E0B94F}.sug{background:#F4F8EF;border:1px dashed var(--sage);border-radius:10px;padding:6px 8px;margin-top:6px;font-size:13px}
+#rm{display:none;position:fixed;inset:0;background:rgba(40,55,42,.88);z-index:20;overflow:auto;padding:14px;text-align:center}#rm img{width:100%;max-width:420px;border-radius:6px}#rm button{margin:6px 3px}
+.tb{display:flex;align-items:flex-end;gap:6px;height:110px}.tb div{flex:1;background:var(--sage);border-radius:6px 6px 0 0;min-height:2px}</style></head><body>
+<div id="login" class="card" style="display:none"><h2>🌿 Budget Namin</h2><p class="mut">Mag-login para makita ang budget.</p>
+<input id="em" type="email" placeholder="Email"><br><br><input id="pw" type="password" placeholder="Password"><br><br>
+<button onclick="login()" style="width:100%">Login</button><p id="err" class="bad"></p></div>
+<div id="app" style="display:none"><div id="view"></div>
+<div id="calc"><div class="e" id="ce"></div><div class="d" id="cd">0</div><div class="k" id="ck"></div></div>
+<button id="fab" onclick="document.body.classList.toggle('calc')">🧮</button>
+<div id="rm"></div><nav><button data-t="pay" onclick="setTab('pay')">💰 Payout</button><button data-t="sp" onclick="setTab('sp')">🧾 Gastos</button><button data-t="ins" onclick="setTab('ins')">📊 Analysis</button><button data-t="set" onclick="setTab('set')">⚙️ Items</button></nav></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ====== I-PASTE DITO ANG FIREBASE CONFIG MO ====== */
+const firebaseConfig={apiKey:"AIzaSyANUDGM0CVVn1nGz3QUWJxZJiQmjXUevfE",authDomain:"budget-namin.firebaseapp.com",projectId:"budget-namin",appId:"1:1044813514783:web:1316d129dbb6285e836d2a"};
+/* ================================================= */
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+const ref=db.doc('budget/shared');
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const lastDay=(y,m)=>new Date(y,m+1,0).getDate();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fd=d=>d.toLocaleDateString('en-PH',{month:'short',day:'numeric'});
+const DEF={goals:[0,0],two:false,ppl:['Partner','Ako'],logs:[],extras:{},pays:{},cash:{},items:[
+{id:'dental',n:'Dental',t:'month',a:1100,sp:'half',w:false},
+{id:'rent',n:'Rent',t:'month',a:6200,sp:'p15',w:false,due:1},
+{id:'grocery',n:'Grocery',t:'each',a:1500,w:false},
+{id:'food',n:'Food',t:'day',a:380,w:true},
+{id:'rice',n:'Bigas',t:'unit',q:6,a:62,w:true},
+{id:'dry',n:'Dry food (pusa)',t:'unit',q:4,a:120,w:true},
+{id:'litter',n:'Cat litter',t:'unit',q:1,a:260,w:true},
+{id:'net',n:'Internet',t:'month',a:1500,sp:'p15',w:false},
+{id:'laundry',n:'Laundry',t:'fri',a:600,w:true},
+{id:'water',n:'Mineral water',t:'unit',q:3,a:40,w:true},
+{id:'bills',n:'Bills (kuryente/tubig)',t:'month',a:5900,sp:'p30',w:false}].map(i=>({who:'a',...i}))};
+let S=null,tab='pay',P=cur(),AR='m0';
+function mig(){S.logs=S.logs||[];S.extras=S.extras||{};S.pays=S.pays||{};S.cash=S.cash||{};S.ppl=S.ppl||['Partner','Ako'];S.goals=S.goals||[S.goal||0,0];S.two=!!S.two;S.items.forEach(i=>i.who=i.who||'a');let ch=0;Object.values(S.extras).forEach(a=>a.forEach(x=>{if(!x.id){x.id=uid();ch=1}}));if(ch)save()}
+function step(p,d){const i=p.y*24+p.m*2+p.k+d;return{y:Math.floor(i/24),m:Math.floor(i%24/2),k:i%2}}
+function cur(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),e=Math.min(30,lastDay(y,m)),d=n.getDate();return d<15?step({y,m,k:0},-1):{y,m,k:d>=e?1:0}}
+function period(p){const e=Math.min(30,lastDay(p.y,p.m));let s,t;
+ if(p.k==0){s=new Date(p.y,p.m,15);t=new Date(p.y,p.m,e-1)}else{s=new Date(p.y,p.m,e);t=new Date(p.y,p.m+1,14)}
+ const days=Math.round((t-s)/864e5)+1;let fri=0;for(let d=new Date(s);d<=t;d.setDate(d.getDate()+1))if(d.getDay()==5)fri++;
+ return{s,t,days,fri,key:p.y+'-'+(p.m+1)+'-'+p.k}}
+function winKey(s){const[y,m,d]=s.split('-').map(Number),e=Math.min(30,lastDay(y,m-1));return d<15?(m==1?(y-1)+'-12-1':y+'-'+(m-1)+'-1'):y+'-'+m+'-'+(d>=e?1:0)}
+const wIdx=w=>{const[y,m,k]=w.split('-').map(Number);return y*24+(m-1)*2+k};
+function amt(it,pr,k){switch(it.t){case'day':return it.a*pr.days;case'fri':return it.a*pr.fri;case'unit':return it.q*it.a;case'each':return it.a;
+ default:return it.sp=='half'?it.a/2:it.sp=='p15'?(k==0?it.a:0):(k==1?it.a:0)}}
+function detail(it,pr){return it.t=='day'?`${peso(it.a)} × ${pr.days} araw`:it.t=='fri'?`${peso(it.a)} × ${pr.fri} Biyernes`:it.t=='unit'?`${it.q} × ${peso(it.a)}`:it.t=='each'?'Kada payout':it.sp=='half'?'Hati sa 2 payout':'Buo ngayong payout'}
+const inWin=(l,pr)=>l.d>=iso(pr.s)&&l.d<=iso(pr.t);
+const actual=(id,pr)=>S.logs.filter(l=>l.i==id&&inWin(l,pr)).reduce((a,l)=>a+l.a,0);
+const findIt=id=>S.items.find(i=>i.id==id)||Object.values(S.extras).flat().find(x=>x.id==id);
+const whoL=w=>!S.two?'':w=='b'?S.ppl[1]:w=='ab'?'Pareho':S.ppl[0];
+function sugg(it,pr,a){const L=S.logs.filter(l=>l.i==it.id),ws=[...new Set(L.map(l=>winKey(l.d)))].filter(w=>w!=pr.key).sort((x,y)=>wIdx(x)-wIdx(y)).slice(-4),rs=[];
+ ws.forEach(w=>{const[y,m,k]=w.split('-').map(Number),pw=period({y,m:m-1,k}),b=amt(it,pw,k);if(b>0)rs.push(L.filter(l=>inWin(l,pw)).reduce((s,l)=>s+l.a,0)/b)});
+ if(!rs.length)return null;const v=Math.round(a*rs.reduce((x,y)=>x+y,0)/rs.length/10)*10;return Math.abs(v-a)>a*.05?{v,n:rs.length}:null}
+function compute(p){const pr=period(p),k=p.k,pk=pr.key,rows=[],rem=[],per=[{n:0,w:0},{n:0,w:0}];
+ const add=r=>{const sh=!S.two||r.who=='a'?[1,0]:r.who=='b'?[0,1]:[.5,.5];[0,1].forEach(i=>{per[i].n+=r.a*sh[i];if(r.w)per[i].w+=r.a*sh[i]});rows.push(r)};
+ S.items.forEach(it=>{if(it.until&&iso(pr.s).slice(0,7)>it.until)return;const a=amt(it,pr,k);
+  if(a>0)add({id:it.id,n:it.n,a,w:it.w,who:it.who,d:detail(it,pr),sg:sugg(it,pr,a)});else if(it.t=='month'&&it.due===k)rem.push(it)});
+ (S.extras[pk]||[]).forEach((x,i)=>add({n:x.n,a:x.a,w:x.w,who:x.who||'a',d:'Extra',x:i,eid:x.id}));
+ return{pr,pk,rows,rem,per,tot:per[0].n+per[1].n,wd:per[0].w+per[1].w}}
+function save(){return ref.set(JSON.parse(JSON.stringify(S)))}
+function render(){if(!S)return;$('#view').innerHTML=({pay:vPay,sp:vSpend,ins:vIns,set:vSet})[tab]();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
+function setTab(t){tab=t;render();scrollTo(0,0)}
+function move(d){P=step(P,d);render()}
+function vPay(){const c=compute(P),pr=c.pr,pk=c.pk,np=S.two?2:1;
+ const cards=[...Array(np).keys()].map(i=>{const pay=S.pays[pk+i]||0,left=pay-c.per[i].n,gap=S.goals[i]-left;
+  return `<div class="card"><div class="row"><b>${S.two?S.ppl[i]:'Sahod'}</b><span class="mut">Kailangan: ${peso(c.per[i].n)}${S.two?' · 💵 '+peso(c.per[i].w):''}</span></div>
+  <div class="row" style="margin-top:6px"><span>Sahod ngayon</span><input type="number" inputmode="decimal" style="width:130px" value="${pay||''}" placeholder="₱0" onchange="setPay(${i},this.value)"></div>
+  ${pay?`<div class="row" style="margin-top:6px"><span>Matitira (savings)</span><span class="${left>=0?'ok':'bad'}">${peso(left)}</span></div>${S.goals[i]?`<div class="mut">Goal ${peso(S.goals[i])}: ${gap<=0?'<span class="ok">Abot! 🎉</span>':'<span class="bad">kulang ng '+peso(gap)+'</span>'}</div>`:''}`:''}</div>`}).join('');
+ const sv=S.two&&(S.pays[pk+0]||S.pays[pk+1])?`<div class="card"><div class="row"><b>Kabuuang savings natin</b><b class="ok">${peso((S.pays[pk+0]||0)+(S.pays[pk+1]||0)-c.tot)}</b></div></div>`:'';
+ return `<div class="nav"><button class="g" onclick="move(-1)">‹</button><b>${P.k?'Katapusan':'15th'} payout<br><span class="mut">${fd(pr.s)} – ${fd(pr.t)} · ${pr.days} araw · ${pr.fri} Biyernes</span></b><button class="g" onclick="move(1)">›</button></div>
+ <div class="card hero"><div class="mut">Ilabas (withdraw) ngayon</div><div class="big">${peso(c.wd)}</div>
+ <div class="row" style="margin-top:8px"><span class="mut">Kabuuan: <b>${peso(c.tot)}</b></span><span class="mut">Online/card: <b>${peso(c.tot-c.wd)}</b></span></div>
+ <button onclick="receipt()" style="margin-top:10px;width:100%;background:var(--wdi)">🧾 Gawing resibo (image)</button></div>
+ ${cards}${sv}
+ ${c.rem.length?`<div class="card"><h2>🔔 Paalala</h2>${c.rem.map(it=>`<div class="mut"><b>${it.n}</b> (${peso(it.a)}) — naka-save na mula sa nakaraang payout. Bayaran lang ngayon, hindi na kasama sa total.</div>`).join('')}</div>`:''}
+ <div class="card"><div class="row"><h2>Listahan</h2><button class="g" onclick="addExtra()">+ Extra</button></div>
+ ${c.rows.map(r=>{const ac=r.id||r.eid?actual(r.id||r.eid,pr):0;return `<div class="item"><div class="row"><b>${r.n}</b><b>${peso(r.a)}</b></div>
+ <div class="row"><span class="mut">${r.d}${S.two?' · '+whoL(r.who):''}${ac?` · actual ${peso(ac)}`:''}</span><span><span class="tag ${r.w?'w':'o'}">${r.w?'💵 Withdraw':'💳 Online'}</span></span></div>
+ <div style="text-align:right;margin-top:4px">${r.id?`<button class="g" onclick="editBase('${r.id}')">✎ base</button> `:''}${r.id&&!r.w&&!ac?`<button class="g" onclick="paid('${r.id}',${r.a})">✓ Bayad na</button> `:''}${r.id&&r.id!='food'?`<button class="g" onclick="addActual('${r.id}')">+ actual</button>`:''}${r.x!==undefined?`<button class="g" onclick="delExtra(${r.x})">✕</button>`:''}</div>
+ ${r.sg?`<div class="sug">💡 Suggest: <b>${peso(r.sg.v)}</b> (base sa ${r.sg.n} nakaraang payout) <button class="g" onclick="useSug('${r.id}',${r.sg.v})">Gamitin</button></div>`:''}</div>`}).join('')}</div>`}
+function setPay(i,v){S.pays[period(P).key+i]=parseFloat(v)||0;save()}
+function addActual(id){const v=parseFloat(prompt('Magkano ang actual na nagastos? (₱)'));if(isNaN(v))return;S.logs.push({id:uid(),d:iso(new Date()),i:id,a:v});save()}
+function paid(id,a){S.logs.push({id:uid(),d:iso(new Date()),i:id,a,n:'Bayad na'});save()}
+function editBase(id){const it=S.items.find(i=>i.id==id),L={day:'Magkano kada araw?',fri:'Magkano kada Biyernes?',unit:'Magkano ang presyo bawat isa (kilo/piraso/galon)?',each:'Magkano kada payout?',month:'Magkano kada buwan?'}[it.t],v=parseFloat(prompt(L,it.a));if(isNaN(v))return;it.a=v;
+ if(it.t=='unit'){const q=parseFloat(prompt('Ilan / ilang kilo kada payout?',it.q));if(!isNaN(q))it.q=q}save()}
+function useSug(id,v){const it=S.items.find(i=>i.id==id),pr=period(P);it.a=it.t=='day'?v/pr.days:it.t=='fri'?v/pr.fri:it.t=='unit'?v/it.q:it.t=='month'&&it.sp=='half'?v*2:v;it.a=Math.round(it.a*100)/100;save()}
+function addExtra(){const n=prompt('Anong extra expense?');if(!n)return;const a=parseFloat(prompt('Magkano?'));if(isNaN(a))return;const w=confirm('Ilalabas (withdraw) ba ito?\nOK = Oo, Cancel = Online/Card');const k=period(P).key;(S.extras[k]=S.extras[k]||[]).push({id:uid(),n,a,w,who:'a'});save()}
+function delExtra(i){const k=period(P).key,x=S.extras[k][i];S.logs=S.logs.filter(l=>l.i!=x.id);S.extras[k].splice(i,1);save()}
+function vSpend(){const c=compute(cur()),pr=c.pr,t=iso(new Date()),wi=c.rows.filter(r=>(r.id||r.eid)&&r.w),isW=id=>(findIt(id)||{}).w;
+ const base=S.cash[c.pk]!==undefined?S.cash[c.pk]:c.wd,L=S.logs.filter(l=>inWin(l,pr)).sort((a,b)=>b.d.localeCompare(a.d)),spent=L.filter(l=>isW(l.i)).reduce((a,l)=>a+l.a,0),purse=base-spent,fl=S.logs.filter(l=>l.i=='food'&&l.d==t).reduce((a,l)=>a+l.a,0),fb=(S.items.find(i=>i.id=='food')||{a:0}).a;
+ return `<div class="card hero"><div class="mut">Cash sa pitaka ngayon</div><div class="big">${peso(purse)}</div><div class="row" style="margin-top:8px"><span class="mut">Na-withdraw: </span><input type="number" inputmode="decimal" style="width:130px" value="${base}" onchange="S.cash['${c.pk}']=parseFloat(this.value)||0;save()"></div><div class="mut" style="margin-top:4px">Nagastos na (cash): ${peso(spent)}</div></div>
+ <div class="card"><h2>Ilagay ang gastos 🧾</h2><select id="si">${c.rows.filter(r=>r.id||r.eid).sort((a,b)=>b.w-a.w).map(r=>`<option value="${r.id||r.eid}">${r.w?'💵':'💳'} ${r.eid?'⭐ ':''}${r.n}</option>`).join('')}</select>
+ <div class="g2" style="margin:6px 0"><input id="sa" type="number" inputmode="decimal" placeholder="₱ magkano"><input id="sd" type="date" value="${t}"></div>
+ <input id="sn" list="ml" placeholder="Detalye (hal. hapunan, ulam: adobo)" style="margin-bottom:6px"><datalist id="ml"><option>Almusal<option>Tanghalian<option>Hapunan<option>Meryenda<option>Sangkap/Ulam</datalist><button onclick="addSpend()" style="width:100%">Idagdag</button>
+ <div class="mut" style="margin-top:6px">Pagkain ngayon: <b>${peso(fl)}</b> / ${peso(fb)} ${fl>fb?'<span class="bad">lampas</span>':''}</div></div>
+ <div class="card"><h2>Budget vs nagastos (withdraw)</h2>${wi.map(r=>{const s=actual(r.id||r.eid,pr);return `<div class="item"><div class="row"><b>${r.n}</b><span class="${s>r.a?'bad':''}">${peso(s)} / ${peso(r.a)}</span></div><div class="bar c" style="width:${Math.min(100,s/r.a*100)}%"></div></div>`}).join('')}</div>
+ <div class="card"><h2>Mga naitala ngayong payout</h2>${L.map(l=>{const it=findIt(l.i);return `<div class="row item"><span>${it?it.n:'?'} <span class="mut">${l.d.slice(5)} ${l.n||''}</span></span><span><b>${peso(l.a)}</b> <button class="g" onclick="delLog('${l.id}')">✕</button></span></div>`}).join('')||'<div class="mut">Wala pa. Ilagay dito ang bawat bili 🌙</div>'}</div>`}
+function addSpend(){const a=parseFloat($('#sa').value);if(isNaN(a))return;S.logs.push({id:uid(),d:$('#sd').value||iso(new Date()),i:$('#si').value,a,n:$('#sn').value});save()}
+function delLog(id){S.logs=S.logs.filter(l=>l.id!=id);save()}
+function rng(r){const n=new Date(),o=+r[1];let a,b;if(r[0]=='m'){a=new Date(n.getFullYear(),n.getMonth()-o,1);b=new Date(n.getFullYear(),n.getMonth()-o+1,0)}else{const dw=(n.getDay()+6)%7;a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-dw-7*o);b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6)}return[iso(a),iso(b),a,b]}
+const COL=['#4F6F52','#E0B94F','#7FA6BF','#C98B6B','#9DB59E','#B7A0C9','#D9C9A3','#6E8CA0'];
+function vIns(){const[a,b,da,db_]=rng(AR),L=S.logs.filter(l=>l.d>=a&&l.d<=b),by={};let cash=0,onl=0;
+ L.forEach(l=>{const it=findIt(l.i);if(!it)return;by[it.id]=(by[it.id]||0)+l.a;if(it.w)cash+=l.a;else onl+=l.a});
+ const ids=Object.keys(by).sort((x,y)=>by[y]-by[x]),tot=cash+onl,nm=id=>findIt(id).n,cs=[];let off=0;
+ const slices=ids.map((id,i)=>{const p=by[id]/tot*100,s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${COL[i%8]}" stroke-width="7" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-off}"/>`;off+=p;return s}).join('');
+ const wk=[...Array(6).keys()].reverse().map(o=>{const[x,y]=rng('w'+o);return{l:x.slice(5),v:S.logs.filter(l=>l.d>=x&&l.d<=y).reduce((s,l)=>s+l.a,0)}}),mx=Math.max(1,...wk.map(w=>w.v));
+ const fl=S.logs.filter(l=>l.i=='food'),fdays=new Set(fl.map(l=>l.d)).size;
+ const chip=(r,t)=>`<button class="${AR==r?'on':''}" onclick="AR='${r}';render()">${t}</button>`;
+ return `<div class="chips">${chip('m0','Buwan na ito')}${chip('m1','Nakaraang buwan')}${chip('w0','Linggong ito')}${chip('w1','Nakaraang linggo')}</div>
+ <div class="card hero"><div class="mut">Nagastos (${a.slice(5)} – ${b.slice(5)})</div><div class="big">${peso(tot)}</div><div class="row" style="margin-top:6px"><span class="mut">💵 Cash: <b>${peso(cash)}</b></span><span class="mut">💳 Online: <b>${peso(onl)}</b></span></div></div>
+ ${tot?`<div class="card"><h2>Saan napunta ang pera</h2><div class="row"><svg viewBox="0 0 42 42" width="140" height="140">${slices}</svg><div style="flex:1;font-size:13px">${ids.map((id,i)=>`<div><span style="color:${COL[i%8]}">●</span> ${nm(id)} <b>${Math.round(by[id]/tot*100)}%</b></div>`).join('')}</div></div></div>
+ <div class="card"><h2>Bawat item</h2>${ids.map(id=>{const w=findIt(id).w;return `<div style="margin-bottom:8px"><div class="row"><span>${nm(id)} <span class="tag ${w?'w':'o'}">${w?'Cash':'Online'}</span></span><b>${peso(by[id])}</b></div><div class="bar ${w?'c':''}" style="width:${by[id]/by[ids[0]]*100}%"></div></div>`}).join('')}</div>`:'<div class="card mut">Wala pang naitala sa panahong ito. Gamitin ang "Gastos" tab o "✓ Bayad na" sa Payout.</div>'}
+ <div class="card"><h2>Linggu-linggo (6 na linggo)</h2><div class="tb">${wk.map(w=>`<div style="height:${w.v/mx*100}%" title="${peso(w.v)}"></div>`).join('')}</div><div class="tb" style="height:auto;margin-top:4px">${wk.map(w=>`<span class="mut" style="flex:1;text-align:center;font-size:11px">${w.l}</span>`).join('')}</div></div>
+ ${fdays?`<div class="card"><b>Average pagkain kada araw:</b> ${peso(fl.reduce((s,l)=>s+l.a,0)/fdays)} <span class="mut">(${fdays} araw na naitala)</span><div class="mut">Ang mga 💡 suggestion ay nasa Payout tab, katabi ng bawat item.</div></div>`:''}`}
+function vSet(){const T={day:'Kada araw',fri:'Kada Biyernes',unit:'Dami × presyo',each:'Pareho kada payout',month:'Buwanan'};
+ return `<div class="card"><h2>Kami</h2><div class="g2"><input value="${S.ppl[0]}" onchange="S.ppl[0]=this.value;save()"><input value="${S.ppl[1]}" onchange="S.ppl[1]=this.value;save()"></div>
+ <label class="row" style="margin:8px 0;justify-content:flex-start"><input type="checkbox" style="width:auto" ${S.two?'checked':''} onchange="S.two=this.checked;save()"> May sahod na rin ako (hatiin ang gastos)</label>
+ <div class="mut">Savings goal kada payout</div><div class="g2"><input type="number" inputmode="decimal" value="${S.goals[0]||''}" placeholder="${S.ppl[0]}" onchange="S.goals[0]=parseFloat(this.value)||0;save()"><input type="number" inputmode="decimal" value="${S.goals[1]||''}" placeholder="${S.ppl[1]}" onchange="S.goals[1]=parseFloat(this.value)||0;save()"></div></div>
+ ${S.items.map(it=>`<div class="card"><input value="${it.n}" onchange="upd('${it.id}','n',this.value)" style="font-weight:800"><div class="g2" style="margin-top:6px">
+ <select onchange="upd('${it.id}','t',this.value)">${Object.keys(T).map(k=>`<option value="${k}" ${k==it.t?'selected':''}>${T[k]}</option>`).join('')}</select>
+ <input type="number" inputmode="decimal" value="${it.a}" onchange="upd('${it.id}','a',parseFloat(this.value)||0)"></div>
+ ${it.t=='unit'?`<div class="mut" style="margin-top:6px">Dami (kilo/piraso/galon)</div><input type="number" inputmode="decimal" value="${it.q}" onchange="upd('${it.id}','q',parseFloat(this.value)||0)">`:''}
+ ${it.t=='month'?`<div class="mut" style="margin-top:6px">Kailan kukunin?</div><select onchange="upd('${it.id}','sp',this.value)"><option value="half" ${it.sp=='half'?'selected':''}>Hati sa 2 payout</option><option value="p15" ${it.sp=='p15'?'selected':''}>Sa 15th lang</option><option value="p30" ${it.sp=='p30'?'selected':''}>Sa katapusan lang</option></select>`:''}
+ ${S.two?`<div class="mut" style="margin-top:6px">Sino ang sasagot?</div><select onchange="upd('${it.id}','who',this.value)"><option value="a" ${it.who=='a'?'selected':''}>${S.ppl[0]}</option><option value="b" ${it.who=='b'?'selected':''}>${S.ppl[1]}</option><option value="ab" ${it.who=='ab'?'selected':''}>Hati kami</option></select>`:''}
+ ${it.t=='month'||it.t=='each'?`<div class="mut" style="margin-top:6px">Hanggang kailan? (para sa utang/loan, optional)</div><input type="month" value="${it.until||''}" onchange="upd('${it.id}','until',this.value)">`:''}
+ <div class="row" style="margin-top:8px"><label><input type="checkbox" style="width:auto" ${it.w?'checked':''} onchange="upd('${it.id}','w',this.checked)"> Ilalabas (withdraw)</label><button class="g" onclick="delItem('${it.id}')">Burahin</button></div></div>`).join('')}
+ <button onclick="addItem()" style="width:100%">+ Dagdag na item (utang, subscription, etc.)</button><br><br><button class="g" onclick="auth.signOut()" style="width:100%">Mag-logout</button>`}
+function upd(id,f,v){S.items.find(i=>i.id==id)[f]=v;save()}
+function addItem(){const n=prompt('Pangalan ng item? (hal. Loan sa bangko)');if(!n)return;const a=parseFloat(prompt('Magkano kada buwan?'));if(isNaN(a))return;S.items.push({id:uid(),n,t:'month',a,sp:'half',w:false,who:'a'});save().then(()=>scrollTo(0,document.body.scrollHeight))}
+function delItem(id){if(confirm('Burahin ang item?')){S.items=S.items.filter(i=>i.id!=id);save()}}
+/* Resibo */
+function receipt(){const c=compute(P),pr=c.pr,W=520,O=[],money=peso;
+ const sec=(t,rs)=>{if(!rs.length)return;O.push(['h',t]);rs.forEach(r=>{O.push(['r',(r.n+(S.two?' ['+whoL(r.who)+']':'')).slice(0,34),money(r.a)]);O.push(['s',r.d])});O.push(['r','SUBTOTAL',money(rs.reduce((a,r)=>a+r.a,0)),1])};
+ sec('*** WITHDRAW (CASH) ***',c.rows.filter(r=>r.w));sec('*** ONLINE / CARD ***',c.rows.filter(r=>!r.w));
+ O.push(['d']);O.push(['r','TOTAL',money(c.tot),2]);O.push(['r','CASH NA ILALABAS',money(c.wd),1]);
+ if(S.two)[0,1].forEach(i=>O.push(['r','SAGOT NI '+S.ppl[i].toUpperCase().slice(0,12),money(c.per[i].n)]));
+ c.rem.forEach(it=>O.push(['s','PAALALA: '+it.n+' '+money(it.a)+' naka-save na, bayaran lang']));
+ const H={h:40,r:28,s:20,d:22},hh=O.reduce((a,o)=>a+H[o[0]],0)+330,cv=document.createElement('canvas');cv.width=W*2;cv.height=hh*2;const x=cv.getContext('2d');x.scale(2,2);
+ x.fillStyle='#CBD8C5';x.fillRect(0,0,W,hh);const m=24,pw=W-m*2,top=m,bot=hh-m;x.fillStyle='#FFFDF6';x.beginPath();x.moveTo(m,top);
+ for(let i=0;i<=pw;i+=12)x.lineTo(m+i,top+(i/12%2?8:0));x.lineTo(m+pw,bot);for(let i=pw;i>=0;i-=12)x.lineTo(m+i,bot-(i/12%2?8:0));x.closePath();x.fill();
+ const F=(s,w)=>x.font=`${w||'normal'} ${s}px "Courier New",monospace`,L=m+22,R=m+pw-22;let y=top+52;x.fillStyle='#2F3B30';x.textAlign='center';
+ F(26,'bold');x.fillText('🌿 BUDGET NAMIN',W/2,y);y+=26;F(14);x.fillText('PAYOUT: '+(P.k?'KATAPUSAN':'15TH')+' · '+fd(pr.s)+' – '+fd(pr.t),W/2,y);y+=20;
+ x.fillText(pr.days+' ARAW · '+pr.fri+' BIYERNES',W/2,y);y+=24;
+ O.forEach(o=>{x.textAlign='left';if(o[0]=='h'){y+=14;F(15,'bold');x.fillStyle='#2F3B30';x.fillText(o[1],L,y);y+=H.h-14}
+  else if(o[0]=='r'){F(o[3]==2?20:16,o[3]?'bold':'normal');x.fillStyle='#2F3B30';x.fillText(o[1],L,y);x.textAlign='right';x.fillText(o[2],R,y);y+=H.r}
+  else if(o[0]=='s'){F(12);x.fillStyle='#7A867B';x.fillText('  '+o[1],L,y-2);y+=H.s-2}
+  else{x.fillStyle='#7A867B';F(14);x.textAlign='center';x.fillText('- '.repeat(26),W/2,y);y+=H.d}});
+ y+=14;x.textAlign='center';x.fillStyle='#2F3B30';F(16,'bold');x.fillText('SALAMAT PO! 💚',W/2,y);y+=16;
+ let h=0;for(const ch of c.pk)h=(h*31+ch.charCodeAt(0))%9973;for(let i=0,bx=L+20;bx<R-20;i++){const w=1+(h*(i+3))%4;x.fillRect(bx,y,w,52);bx+=w+1+(h*(i+7))%3}
+ y+=72;F(12);x.fillStyle='#7A867B';x.fillText(new Date().toLocaleString('en-PH'),W/2,y);
+ const u=cv.toDataURL('image/png');$('#rm').style.display='block';$('#rm').innerHTML=`<img src="${u}"><br><a href="${u}" download="resibo-${c.pk}.png"><button>⬇ I-save</button></a><button onclick="shareR()">↗ Ibahagi</button><button class="g" style="background:#fff" onclick="$('#rm').style.display='none'">Isara</button>`;window._ru=u}
+async function shareR(){try{const b=await (await fetch(window._ru)).blob(),f=new File([b],'resibo.png',{type:'image/png'});await navigator.share({files:[f]})}catch(e){alert('Pindutin ang "I-save" na lang.')}}
+/* Calculator */
+let ex='';const K=['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','⌫','+','C','='];
+$('#ck').innerHTML=K.map(k=>`<button class="${'÷×−+'.includes(k)?'op':k=='='?'eq':''}" onclick="key('${k}')">${k}</button>`).join('');
+function calc(){try{const s=ex.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[\d+\-*/.() ]+$/.test(s))return'';const r=Function('return '+s)();return isFinite(r)?Math.round(r*100)/100:''}catch(e){return''}}
+function key(k){if(k=='C')ex='';else if(k=='⌫')ex=ex.slice(0,-1);else if(k=='='){const r=calc();ex=r===''?ex:String(r)}else ex+=k;$('#ce').textContent=ex;const r=calc();$('#cd').textContent=r===''?'0':r.toLocaleString('en-PH')}
+function login(){$('#err').textContent='';auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>$('#err').textContent='Mali ang email o password.')}
+auth.onAuthStateChanged(u=>{$('#login').style.display=u?'none':'block';$('#app').style.display=u?'block':'none';
+ if(u)ref.onSnapshot(s=>{if(!s.exists){S=JSON.parse(JSON.stringify(DEF));save()}else S=s.data();mig();render()})});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
