@@ -63,6 +63,9 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 
 <button class="fab" id="fab" onclick="document.body.classList.toggle('calc')">🧮</button><button class="fab" id="fabn" onclick="noteSheet()">📝</button><div id="rm"></div>
 <div id="tr"><button class="skip" onclick="tourEnd()">Skip tutorial ✕</button><div id="th"></div><div id="tt"></div></div>
 <nav><button data-t="pay" onclick="setTab('pay')"><i>💸</i>Payout</button><button data-t="sp" onclick="setTab('sp')"><i>👛</i>Cash</button><button data-t="bk" onclick="setTab('bk')"><i>🏦</i>Banks</button><button data-t="ins" onclick="setTab('ins')"><i>📊</i>Insights</button><button data-t="set" onclick="setTab('set')"><i>⚙️</i>Settings</button></nav></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 function showErr(m){var b=document.getElementById('errbar');if(!b)return;b.style.display='block';b.textContent='⚠️ Something went wrong: '+m+'  (tap to hide)';b.onclick=function(){b.style.display='none'}}
@@ -415,6 +418,7 @@ function seed(){const d=JSON.parse(JSON.stringify(DEF)),t=today(),c=cur(),pc=per
 /* ===== Firebase + notifications (real app) ===== */
 const APPV='2026-12-03-a';
 const firebaseConfig={apiKey:"AIzaSyANUDGM0CVVn1nGz3QUWJxZJiQmjXUevfE",authDomain:"budget-namin.firebaseapp.com",projectId:"budget-namin",appId:"1:1044813514783:web:1316d129dbb6285e836d2a"};
+if(typeof firebase==='undefined'){showErr('The Firebase library did not load. Check your internet connection and reload.');throw new Error('firebase missing')}
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const EM={'pjvillacampa@gmail.com':1,'cruzjonvert@gmail.com':0},me=()=>EM[(auth.currentUser.email||'').toLowerCase()]??0;
