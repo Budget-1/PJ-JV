@@ -48,7 +48,14 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 
 #tt{position:fixed;left:12px;right:12px;max-width:380px;margin:auto;background:var(--card);border-radius:18px;padding:14px;z-index:52;box-shadow:0 8px 30px #0006}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:#1F1B3A;color:#fff;padding:10px 16px;border-radius:14px;z-index:60;font-size:13px;max-width:90%}
 .demo button{padding:2px 8px;font-size:11px;margin:0 3px;border-radius:8px}.demo{background:#FFC93C;color:#3b2d00;text-align:center;font-size:12px;font-weight:600;padding:4px}
+#lock{display:none;position:fixed;inset:0;z-index:100;background:var(--bg);align-items:center;justify-content:center;text-align:center;padding:20px}#lock .lk{max-width:300px;width:100%}
+.dots{display:flex;justify-content:center;gap:14px;margin:14px 0}.dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--pri)}.dots span.on{background:var(--pri)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.pad button{font-size:22px;padding:16px 0;background:var(--soft);color:var(--ink)}.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#splash{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;color:var(--mut);text-align:center}#splash b{font-size:46px}
+#errbar{display:none;position:fixed;top:0;left:0;right:0;z-index:200;background:#E03E6B;color:#fff;font-size:12px;padding:8px 10px}
 </style></head><body>
+<div id="splash"><b>💸</b>Loading your budget…</div><div id="errbar"></div>
+<div id="lock"><div class="lk"><div style="font-size:40px">🔐</div><h2>Enter your PIN</h2><div id="ld" class="dots"></div><div id="lm" class="mut" style="min-height:18px"></div><div class="pad" id="lp"></div><button class="g" onclick="forgotPin()">Forgot PIN?</button></div></div>
 <div id="login" class="card" style="display:none;text-align:center"><div style="font-size:44px">💸</div><h2>Our Budget</h2><p class="mut">Log in to see your budget.</p>
 <input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="pri" onclick="login()">Log in</button><p id="err" class="bad"></p></div>
 <div id="app" style="display:none"><div id="view"></div>
@@ -57,6 +64,11 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 
 <div id="tr"><button class="skip" onclick="tourEnd()">Skip tutorial ✕</button><div id="th"></div><div id="tt"></div></div>
 <nav><button data-t="pay" onclick="setTab('pay')"><i>💸</i>Payout</button><button data-t="sp" onclick="setTab('sp')"><i>👛</i>Cash</button><button data-t="bk" onclick="setTab('bk')"><i>🏦</i>Banks</button><button data-t="ins" onclick="setTab('ins')"><i>📊</i>Insights</button><button data-t="set" onclick="setTab('set')"><i>⚙️</i>Settings</button></nav></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+function showErr(m){var b=document.getElementById('errbar');if(!b)return;b.style.display='block';b.textContent='⚠️ Something went wrong: '+m+'  (tap to hide)';b.onclick=function(){b.style.display='none'}}
+window.addEventListener('error',function(e){showErr((e.message||'error')+(e.lineno?' (line '+e.lineno+')':''))});
+window.addEventListener('unhandledrejection',function(e){showErr('Promise: '+((e.reason&&e.reason.message)||e.reason))});
+</script>
 <script>
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const peso=n=>'₱'+(Math.round(n*100)/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -290,6 +302,7 @@ function vSet(){const m=me(),T={day:'Per day',fri:'Per Friday',unit:'Quantity ×
  return `<div class="card"><h2>Hi, ${S.ppl[m]} 👋</h2>${m==1?`<label class="chk"><input type="checkbox" ${S.two?'checked':''} onchange="S.two=this.checked;save()"> I earn income too (split expenses)</label>`:''}
 <button class="g" style="margin-top:10px" onclick="tour(0)">▶ Replay tutorial</button></div>
  <div class="card"><h2>Regular items</h2>${S.items.map(it=>`<div class="item" onclick="tog('s${it.id}')"><div class="row"><b>${it.n}</b><span class="mut">${T[it.t]} · ${peso(it.a)}</span></div>${OPEN=='s'+it.id?ed(it):''}</div>`).join('')}<button class="pri" onclick="addItem()">+ New regular item</button></div>
+ ${pinCard()}
  <div class="card"><h2>👥 What my partner can see</h2><div class="mut">Your bank details are private by default. You choose what ${S.ppl[1-m]} can see, and you can change it any time.</div><div class="lbl">My online money</div><select onchange="M.vis.lvl=+this.value;save()">${['Nothing (private)','Broad status only (enough / tight / short)','Status and my total online money','Status, total and each account balance'].map((t,i)=>`<option value="${i}" ${M.vis.lvl==i?'selected':''}>${t}</option>`).join('')}</select><label class="chk"><input type="checkbox" ${M.vis.act?'checked':''} onchange="M.vis.act=this.checked;save()"> Share my recent bank activity</label></div>
  <div class="card"><h2>🎵 Sound</h2><label class="chk"><input type="checkbox" ${SND.music?'checked':''} onchange="sndSet('music',this.checked)"> Background music</label><input type="range" min="0" max="100" value="${Math.round(SND.mv*100)}" oninput="sndSet('mv',this.value/100)"><label class="chk"><input type="checkbox" ${SND.sfx?'checked':''} onchange="sndSet('sfx',this.checked)"> Sound effects</label><input type="range" min="0" max="100" value="${Math.round(SND.sv*100)}" oninput="sndSet('sv',this.value/100)"><div class="mut" style="margin-top:6px">Settings are saved on this phone only.</div></div>
  <div class="card" id="remind"><h2>🔔 Phone reminders</h2><div class="mut">${nt?'On ✓ You get alerts for payments due soon, low cash, and unlogged notes in the evening.':'Get alerts for payments due soon, low cash, and notes you forgot to log.'}</div>${nt?'':'<button class="pri" onclick="enableNotif()">Turn on reminders</button>'}</div>
@@ -346,6 +359,28 @@ function sndSet(k,v){SND[k]=v;sndSave();if(k=='music'&&v)musicOn();setVol();if(t
 let _sg=0;['pointerdown','keydown'].forEach(e=>document.addEventListener(e,()=>{if(_sg)return;_sg=1;SND.music?musicOn():ac()}));
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)sfx('tap')},true);
 document.addEventListener('visibilitychange',()=>{if(SND.ctx){document.hidden?SND.ctx.suspend():(SND.music||SND.sfx)&&SND.ctx.resume()}});
+/* PIN lock */
+let LOCKED=false,PINBUF='',hiddenAt=0,tries=0,lockUntil=0;
+async function hashPin(p,salt){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of salt+':'+p)h=((h<<5)+h+ch.charCodeAt(0))|0;return'f'+h}}
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+function pinHashLocal(){return lsGet('pinh')}
+function cachePin(){lsSet('pinh',M&&M.pinHash||'');lsSet('pins',M&&M.pinSalt||'')}
+const pinOn=()=>!!(M&&M.pinHash)||pinHashLocal()!=='';
+function drawLock(msg){$('#ld').innerHTML=[0,1,2,3].map(i=>`<span class="${i<PINBUF.length?'on':''}"></span>`).join('');$('#lm').textContent=msg||''}
+function lockNow(){if(!pinOn())return;LOCKED=true;PINBUF='';$('#lock').style.display='flex';drawLock('')}
+function unlock(){LOCKED=false;PINBUF='';tries=0;$('#lock').style.display='none'}
+$('#lp').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button onclick="lkey('${k}')">${k}</button>`:'<span></span>').join('');
+async function lkey(k){if(Date.now()<lockUntil)return drawLock('Too many tries. Please wait a moment.');if(k=='⌫')PINBUF=PINBUF.slice(0,-1);else if(PINBUF.length<4)PINBUF+=k;drawLock();if(PINBUF.length<4)return;
+ const want=(M&&M.pinHash)||pinHashLocal(),salt=(M&&M.pinSalt)||lsGet('pins');if(!want){unlock();return}
+ if(await hashPin(PINBUF,salt)===want){if(M)cachePin();sfx('ok');unlock()}else{tries++;PINBUF='';if(tries>=5){tries=0;lockUntil=Date.now()+30000}const lk=$('#lock .lk');lk.classList.remove('shake');void lk.offsetWidth;lk.classList.add('shake');drawLock(Date.now()<lockUntil?'Too many tries. Wait 30 seconds.':'Wrong PIN. Try again.')}}
+function forgotPin(){if(confirm('To reset your PIN you need to log in again with your password. Continue?')){lsSet('pinreset','1');auth.signOut()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30000&&S&&pinOn()){hiddenAt=0;lockNow()}});
+const pinCard=()=>{const on=!!(M&&M.pinHash);return `<div class="card"><h2>🔐 App PIN</h2><div class="mut">${on?'A 4-digit PIN is asked every time you open the app.':'Add a 4-digit PIN that is asked every time you open the app.'} Each person has their own PIN.</div><div class="act"><button onclick="fPin(${on?1:0})">${on?'Change PIN':'Set PIN'}</button>${on?'<button class="g" onclick="fPin(2)">Remove PIN</button>':''}</div></div>`};
+function fPin(mode){const f=(id,t)=>`<div class="lbl">${t}</div><input id="${id}" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">`;sheet(`<h2>${mode==0?'Set a PIN':mode==1?'Change PIN':'Remove PIN'}</h2>${mode?f('p0','Current PIN'):''}${mode<2?f('p1','New 4-digit PIN')+f('p2','Type it again'):''}<button class="pri" onclick="sPin(${mode})">Save</button>`)}
+async function sPin(mode){if(mode&&await hashPin($('#p0').value,M.pinSalt)!==M.pinHash)return alert('Current PIN is wrong.');
+ if(mode==2){M.pinHash='';M.pinSalt='';cachePin();sfx('del');closeS();save();return}
+ const a=$('#p1').value,b=$('#p2').value;if(!/^\d{4}$/.test(a))return alert('The PIN must be exactly 4 digits.');if(a!==b)return alert('The two PINs do not match.');
+ const salt=uid()+uid();M.pinSalt=salt;M.pinHash=await hashPin(a,salt);cachePin();sfx('ok');closeS();save()}
 /* Tutorial */
 const TUR=[{t:'Welcome! 👋',x:'This quick tour shows how to use the app. You can skip it any time with the button at the top, and replay it later in Settings.'},
 {tab:'pay',sel:'#hero',t:'Left to pay',x:'The big number is what is still unpaid this payout. It goes down every time you tap “Mark paid”. Below it you see cash and online amounts, and a warning if your cash is short.'},
@@ -378,7 +413,7 @@ function seed(){const d=JSON.parse(JSON.stringify(DEF)),t=today(),c=cur(),pc=per
  const m1={...MDEF(),open:{bank:3000,maya:0,gcash:500,gotyme:0},start:iso(pc.s),loans:[{id:'L2',n:'Store credit',total:8000,plan:1000,dueDay:20,w:false,acc:'gcash'}],lpay:[{id:'lp3',d:dt(4),i:'L2',a:2000,by:1,p:1,n:'Loan payment'}]};
  window.MSEED=[m0,m1];return d}
 /* ===== Firebase + notifications (real app) ===== */
-const APPV='2026-12-02-a';
+const APPV='2026-12-03-a';
 const firebaseConfig={apiKey:"AIzaSyANUDGM0CVVn1nGz3QUWJxZJiQmjXUevfE",authDomain:"budget-namin.firebaseapp.com",projectId:"budget-namin",appId:"1:1044813514783:web:1316d129dbb6285e836d2a"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
@@ -389,7 +424,8 @@ const fail=e=>{if(!errShown){errShown=true;alert('Could not reach your data ('+(
 function save(){const a=JSON.stringify(S),b=JSON.stringify(M),pd=JSON.stringify(pubData()),p=[];
  if(a!=lastS){lastS=a;p.push(sRef().set(JSON.parse(a)))}if(b!=lastM){lastM=b;p.push(pRef().set(JSON.parse(b)))}if(pd!=lastP){lastP=pd;p.push(oRef().set(JSON.parse(pd)))}
  return Promise.all(p).catch(fail)}
-function login(){$('#err').textContent='';auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>$('#err').textContent='Wrong email or password.')}
+let skipPin=false,gated=false;
+function login(){$('#err').textContent='';auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).then(()=>{skipPin=true}).catch(()=>$('#err').textContent='Wrong email or password.')}
 async function pushDue(fresh){if(fresh!==undefined)FRESH=fresh;try{const c=await caches.open('due');await c.put('due.json',new Response(JSON.stringify({items:dueList(true).map(x=>({n:x.n,a:x.a,bal:x.bal,due:x.due,late:x.late})),cashLow:lowCash(),notes:noteLn().length})));
  if(!FRESH||!('Notification'in window)||Notification.permission!='granted')return;const reg=await navigator.serviceWorker.ready,day=today(),N=(k,t,b,tag)=>{if(localStorage.getItem(k)==day)return;localStorage.setItem(k,day);reg.showNotification(t,{body:b,icon:'icon-192.png',badge:'icon-192.png',tag})};
  const near=dueList(false),lc=lowCash();if(near.length)N('n_due','💸 Payment reminder',notifText(near),'due');
@@ -397,13 +433,16 @@ async function pushDue(fresh){if(fresh!==undefined)FRESH=fresh;try{const c=await
  const nl=noteLn().length;if(nl&&new Date().getHours()>=19)N('n_note','📝 Notes to log','You have '+nl+' note'+(nl>1?'s':'')+' waiting to be added to today’s expenses.','notes')}catch(e){}}
 async function enableNotif(){if(!('Notification'in window))return alert('This browser does not support notifications.');const p=await Notification.requestPermission();if(p!='granted')return alert('Notifications are blocked. Allow them in Chrome > Site settings.');
  try{const g=await navigator.serviceWorker.ready;if(g.periodicSync)await g.periodicSync.register('due-check',{minInterval:12*36e5})}catch(e){}pushDue();render()}
-function autoTour(){try{if(localStorage.getItem('tourSeen')!=APPV){localStorage.setItem('tourSeen',APPV);setTimeout(()=>tour(0),700)}}catch(e){}}
-function go(){if(!S||!M)return;mig();render();save();pushDue(FRESH);if(!tourChecked){tourChecked=true;autoTour()}}
-auth.onAuthStateChanged(u=>{$('#login').style.display=u?'none':'block';$('#app').style.display=u?'block':'none';unsubs.forEach(f=>f());unsubs=[];
+function autoTour(){if(LOCKED)return setTimeout(autoTour,1500);try{if(localStorage.getItem('tourSeen')!=APPV){localStorage.setItem('tourSeen',APPV);setTimeout(()=>tour(0),700)}}catch(e){}}
+function pinGate(){if(gated)return;gated=true;if(lsGet('pinreset')=='1'){lsSet('pinreset','');M.pinHash='';M.pinSalt='';cachePin();unlock();save();return}if(skipPin){cachePin();unlock();return}cachePin();if(M.pinHash){if(!LOCKED)lockNow()}else unlock()}
+function go(){if(!S||!M)return;mig();pinGate();render();save();pushDue(FRESH);$('#splash').style.display='none';if(!tourChecked){tourChecked=true;autoTour()}}
+auth.onAuthStateChanged(u=>{$('#login').style.display=u?'none':'block';$('#app').style.display=u?'block':'none';unsubs.forEach(f=>f());unsubs=[];if(!u){$('#splash').style.display='none';unlock();gated=false;skipPin=false}
  if(!u){S=M=OP=null;lastS=lastM=lastP='';return}
  unsubs.push(sRef().onSnapshot({includeMetadataChanges:true},s=>{if(!s.exists){if(s.metadata.fromCache)return;S=JSON.parse(JSON.stringify(DEF));lastS=''}else{S=s.data();lastS=JSON.stringify(S)}FRESH=!s.metadata.fromCache;go()},fail));
  unsubs.push(pRef().onSnapshot({includeMetadataChanges:true},s=>{if(!s.exists){if(s.metadata.fromCache)return;M=MDEF();lastM=''}else{M=s.data();lastM=JSON.stringify(M)}go()},fail));
  unsubs.push(tRef().onSnapshot(s=>{OP=s.exists?s.data():null;if(S&&M)render()},()=>{}))});
 setInterval(()=>{if(S&&M)pushDue()},300000);
+setTimeout(()=>{if(auth.currentUser&&!(S&&M))showErr('Still loading your data. Check your internet connection and the Firestore rules.')},12000);
+if(pinOn())lockNow();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
