@@ -112,7 +112,7 @@ function cur(sc){const t=new Date();t.setHours(0,0,0,0);return winAt(t,sc)}
 function period(p,sc){sc=sc||SC();const s=wstart(p.y,p.m,p.k,sc),q=step(p,1,sc),ns=wstart(q.y,q.m,q.k,sc),t=new Date(ns.getFullYear(),ns.getMonth(),ns.getDate()-1);
  const days=Math.round((t-s)/864e5)+1;let fri=0;for(let d=new Date(s);d<=t;d.setDate(d.getDate()+1))if(d.getDay()==5)fri++;
  return{s,t,days,fri,p,key:p.y+'-'+(p.m+1)+'-'+p.k}}
-function amt(it,pr,k){const n=nW();switch(it.t){case'day':return it.a*pr.days;case'fri':return it.a*pr.fri;case'unit':return it.q*it.a;case'each':return it.a;
+function amt(it,pr,k,sc){const n=nW(sc);switch(it.t){case'day':return it.a*pr.days;case'fri':return it.a*pr.fri;case'unit':return it.q*it.a;case'each':return it.a;
  default:return it.sp=='half'?it.a/n:it.sp=='p15'?(k==0?it.a:0):(k==n-1?it.a:0)}}
 function detail(it,pr){return it.t=='day'?`${peso(it.a)} × ${pr.days} days`:it.t=='fri'?`${peso(it.a)} × ${pr.fri} Fridays`:it.t=='unit'?`${it.q} × ${peso(it.a)}`:it.t=='each'?'Every payout':it.sp=='half'?`Split over ${nW()} payout${nW()>1?'s':''}`:'Full amount this payout'}
 const inWin=(l,pr)=>l.d>=iso(pr.s)&&l.d<=iso(pr.t),actual=(id,pr)=>sum(LG().filter(l=>l.i==id&&!l.u&&inWin(l,pr)));
@@ -183,9 +183,13 @@ const getM=()=>{const v=$('#fm').value;return{w:v=='c',acc:v=='c'?'':v}};
 const whoSel=v=>true?`<div class="lbl">Who pays?</div><select id="fw">${[['a',S.ppl[0]],['b',S.ppl[1]],['ab','Split']].map(o=>`<option value="${o[0]}" ${v==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`:'',getWho=()=>$('#fw')?$('#fw').value:'a';
 const inp=(id,ph,t,v)=>`<input id="${id}" ${t?`type="number" inputmode="decimal"`:''} placeholder="${ph}" value="${v??''}">`;
 const mv=x=>x?(x.w?'c':x.acc||'bank'):'bank';
+function partnerCash(){const o=1-me(),sc=SCH(o),p=cur(sc),pr=period(p,sc);let t=0;
+ const one=(id,a,who,w)=>{const sh=SH[effWho(who||'a')][o];if(!w||sh==0||a<=0)return;const L=LG().filter(l=>l.i==id&&!l.u&&inWin(l,pr)),ac=sum(L),pb=sum(L.filter(l=>(l.by===undefined?o:l.by)==o)),pf=L.some(l=>l.p),rem=pf?0:Math.max(0,a-ac);t+=Math.min(rem,Math.max(0,a*sh-pb))};
+ S.items.forEach(it=>{if(it.until&&iso(pr.s).slice(0,7)>it.until)return;one(it.id,amt(it,pr,p.k,sc),it.who,it.w)});
+ S.xt.filter(x=>x.d>=iso(pr.s)&&x.d<=iso(pr.t)).forEach(x=>one(x.id,x.a,x.who,x.w));return t}
 let ALL=false;
-function vPay(){const c=compute(P,ALL),pr=c.pr,m=me(),isCur=pIdx(P)==pIdx(cur()),pu=purse(),B=bal(),dn=dailyNeed(),paid=c.tot-c.left,short=Math.max(0,c.lc-pu),fee=S.fees.atmDef,P2=c.plan,tOn=Object.values(B).reduce((a,b)=>a+b,0),bshort=c.lo-tOn,cash=c.rows.filter(r=>r.w),onl=c.rows.filter(r=>!r.w);
- const al=isCur?[short>0?`<div class="al">⚠️ <b>Cash is short.</b> You have ${peso(pu)} but still need ${peso(c.lc)} in cash. Withdraw at least <b>${peso(short)}</b> (+${peso(fee)} ATM fee).<br><button onclick="setTab('bk')">Go to Banks to withdraw</button></div>`:c.lc>0?`<div class="al">✓ Cash on hand (${peso(pu)}) covers the ${peso(c.lc)} still needed in cash.</div>`:'',
+function vPay(){const c=compute(P,ALL),pr=c.pr,m=me(),isCur=pIdx(P)==pIdx(cur()),pu=purse(),B=bal(),dn=dailyNeed(),paid=c.tot-c.left,pc=partnerCash(),both=c.lc+pc,short=Math.max(0,both-pu),fee=S.fees.atmDef,P2=c.plan,tOn=Object.values(B).reduce((a,b)=>a+b,0),bshort=c.lo-tOn,cash=c.rows.filter(r=>r.w),onl=c.rows.filter(r=>!r.w);
+ const al=isCur?[short>0?`<div class="al">⚠️ <b>Cash is short.</b> The purse has ${peso(pu)} but ${pc>0?'the two of you still need '+peso(both)+' in cash ('+S.ppl[m]+' '+peso(c.lc)+' + '+S.ppl[1-m]+' '+peso(pc)+')':'you still need '+peso(c.lc)+' in cash'}. Withdraw at least <b>${peso(short)}</b> (+${peso(fee)} ATM fee).<br><button onclick="setTab('bk')">Go to Banks to withdraw</button></div>`:both>0?`<div class="al">✓ Cash on hand (${peso(pu)}) covers the ${peso(both)} still needed in cash${pc>0?' by both of you':''}.</div>`:'',
   dn>0&&pu<dn?`<div class="al">⚠️ Cash on hand is below the daily budget (${peso(dn)}).</div>`:'',tOn>0&&bshort>0&&c.left>0?`<div class="al">💡 Heads-up: your online money (${peso(tOn)}) is ${peso(bshort)} less than your share of the online payments still ahead (${peso(c.lo)}). If this looks wrong, record your payroll or update your balances in the Banks tab.</div>`:''].join(''):'';
  const row=r=>{const id=r.id||r.eid,pd=r.kind=='fee'?r.ac>0:r.pf||r.ac>=r.a-.005,o=OPEN==id,item=!r.kind&&r.id,other=r.sh==0,rem=other?r.rem:r.mrem,pn=[0,1].filter(i=>r.pb[i]>.004).map(i=>S.ppl[i]+' '+peso(r.pb[i])).join(' · ');
   return `<div class="item" onclick="tog('${id}')"><div class="row"><div><b>${r.n}</b>${r.mine?' 🔒':''}${r.sg?' 💡':''}<div class="mut">${r.d}${r.mine||r.kind=='fee'?'':' · '+whoL(r.who)}${r.sh==.5?' · your half '+peso(r.ma):''}${!r.w&&r.acc&&r.acc!='bank'?' · '+accN(r.acc):''}</div></div><div style="text-align:right"><b>${peso(r.a)}</b><div>${pd?'<span class="chip ok2">✓ Paid</span>':r.ac?`<span class="mut">${peso(r.ac)} paid</span>`:''}</div></div></div>${r.ac&&pn?`<div class="mut">Paid by ${pn}</div>`:''}
@@ -434,7 +438,7 @@ function seed(){const d=JSON.parse(JSON.stringify(DEF)),t=today(),c=cur(),pc=per
  const m1={...MDEF(),open:{bank:3000,maya:0,gcash:500,gotyme:0},start:iso(pc.s),loans:[{id:'L2',n:'Store credit',total:8000,plan:1000,dueDay:20,w:false,acc:'gcash'}],lpay:[{id:'lp3',d:dt(4),i:'L2',a:2000,by:1,p:1,n:'Loan payment'}]};
  window.MSEED=[m0,m1];return d}
 /* ===== Firebase + notifications (real app) ===== */
-const APPV='2026-12-04-a';
+const APPV='2026-12-04-b';
 const firebaseConfig={apiKey:"AIzaSyANUDGM0CVVn1nGz3QUWJxZJiQmjXUevfE",authDomain:"budget-namin.firebaseapp.com",projectId:"budget-namin",appId:"1:1044813514783:web:1316d129dbb6285e836d2a"};
 if(typeof firebase==='undefined'){showErr('The Firebase library could not load. A browser extension (ad or privacy blocker) or your network may be blocking it. Try a private window or turn the blocker off for this site.');throw new Error('firebase missing')}
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
