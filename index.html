@@ -119,6 +119,7 @@ function amt(it,pr,k,sc){const n=nW(sc);switch(it.t){case'day':return it.a*pr.da
  default:return it.sp=='half'?it.a/n:it.sp=='p15'?(k==0?it.a:0):(k==n-1?it.a:0)}}
 function detail(it,pr){return it.t=='day'?`${peso(it.a)} × ${pr.days} days`:it.t=='fri'?`${peso(it.a)} × ${pr.fri} Fridays`:it.t=='unit'?`${it.q} × ${peso(it.a)}`:it.t=='each'?'Every payout':it.sp=='half'?`Split over ${nW()} payout${nW()>1?'s':''}`:'Full amount this payout'}
 const inWin=(l,pr)=>l.d>=iso(pr.s)&&l.d<=iso(pr.t),actual=(id,pr)=>ssum(LG().filter(l=>l.i==id&&!l.u&&inWin(l,pr)));
+const dLeft=(dy,pr,spT)=>{const t=new Date();t.setHours(0,0,0,0);if(t<pr.s||t>pr.t)return null;const after=Math.round((pr.t-t)/864e5);return{after,rem:after*dy+Math.max(0,dy-spT)}};
 const FEE={fee_atm:'ATM withdrawal fee',fee_xfer:'Transfer fee',fee_pay:'Payment fee'};
 const LG=()=>S.logs.concat(M.lpay||[]),isPriv=id=>M.loans.some(l=>l.id==id)||M.funds.some(f=>f.id==id),fundOf=id=>S.funds.find(f=>f.id==id)||M.funds.find(f=>f.id==id),shareOf=r=>r.mine?1:SH[effWho(r.who||'a')][me()];
 function addLog(o){if(!o.ts)o.ts=Date.now();const p=isPriv(o.i);if(o.by===undefined)o.by=me();(p?M.lpay:S.logs).push(o)}
@@ -151,7 +152,7 @@ function sugg(it,pr,a){const L=LG().filter(l=>l.i==it.id&&!l.u),W={};L.forEach(l
 function compute(p,all){const pr=period(p),k=p.k,n=nW(),pk=pr.key,rows=[],rem=[],sk=[],m=me(),fut=pIdx(p)>=pIdx(cur());
  const add=r=>{r.sh=r.mine?1:SH[effWho(r.who||'a')][m];r.ma=r.a*r.sh;rows.push(r)};
  S.items.forEach(it=>{if(it.off)return;if(it.until&&iso(pr.s).slice(0,7)>it.until)return;const a=amt(it,pr,k);if(skd(it.id,pr)){if(a>0)sk.push({id:it.id,n:it.n,a,who:it.who,s:iso(pr.s)});return}
-  if(a>0)add({id:it.id,n:it.n,a,w:it.w,acc:it.acc,who:it.who,d:detail(it,pr),sg:sugg(it,pr,a)});else if(it.t=='month'&&it.due&&n>1&&k==n-1&&SH[effWho(it.who||'a')][m]>0)rem.push(it)});
+  if(a>0)add({id:it.id,n:it.n,a,w:it.w,acc:it.acc,who:it.who,d:detail(it,pr),sg:sugg(it,pr,a),dy:it.t=='day'?it.a:0});else if(it.t=='month'&&it.due&&n>1&&k==n-1&&SH[effWho(it.who||'a')][m]>0)rem.push(it)});
  S.xt.filter(x=>x.d>=iso(pr.s)&&x.d<=iso(pr.t)).forEach(x=>add({n:x.n,a:x.a,w:x.w,acc:x.acc,who:x.who||'a',d:'One-time expense',x:x.id,eid:x.id}));
  if(fut){M.loans.forEach(l=>{const left=l.total-paidBefore(l.id,pr),a=Math.min(l.plan||0,left);if(a>0)add({id:l.id,n:l.n,a,w:false,acc:l.acc,who:m?'b':'a',mine:1,d:`Loan · ${peso(left)} left`,kind:'loan'})});
   [...S.funds,...M.funds.map(f=>({...f,mine:1}))].forEach(f=>{if(f.done)return;const md=f.mode||'spread',left=(f.target||1e12)-ssum(LG().filter(l=>l.i==f.id&&!l.u&&l.d<iso(pr.s)));if(left<=0)return;let nn=0;if(f.due){let q=p;while(period(q).s<=new Date(f.due+'T00:00')&&nn<60){nn++;q=step(q,1)}}nn=Math.max(1,nn);
@@ -161,7 +162,8 @@ function compute(p,all){const pr=period(p),k=p.k,n=nW(),pk=pr.key,rows=[],rem=[]
  if(af>0)add({id:'fee_atm',n:'ATM withdrawal fee',a:af,w:false,who:'ab',d:'From your withdrawals',kind:'fee'});
  if(xf>0)add({id:'fee_xfer',n:'Transfer fees',a:xf,w:false,who:'ab',d:'From your transfers in the Banks tab',kind:'fee'});
  rows.forEach(r=>{const id=r.id||r.eid,L=LG().filter(l=>l.i==id&&!l.u&&inWin(l,pr));r.ac=ssum(L);r.pb=[0,1].map(i=>ssum(L.filter(l=>(l.by===undefined?(r.sh>0?m:-1):l.by)==i)));r.pf=L.some(l=>l.p);
-  r.rem=r.kind=='fee'?(r.ac>0?0:r.a):r.pf?0:Math.max(0,r.a-r.ac);r.mrem=r.sh>0?(r.pf?0:r.kind=='fee'?(r.ac>0?0:r.ma):Math.min(r.rem,Math.max(0,r.ma-r.pb[m]))):0});
+  r.rem=r.kind=='fee'?(r.ac>0?0:r.a):r.pf?0:Math.max(0,r.a-r.ac);r.mrem=r.sh>0?(r.pf?0:r.kind=='fee'?(r.ac>0?0:r.ma):Math.min(r.rem,Math.max(0,r.ma-r.pb[m]))):0;
+  if(r.dy&&!r.pf){const dl=dLeft(r.dy,pr,ssum(L.filter(l=>l.d==iso(new Date()))));if(dl){r.rem=dl.rem;r.mrem=r.sh>0?dl.rem*r.sh:0;r.d+=` · ${dl.after} more day${dl.after==1?'':'s'} after today`}}});
  const mine=rows.filter(r=>r.sh>0),Q=f=>mine.filter(f).reduce((s,r)=>s+r.mrem,0),tot=mine.reduce((s,r)=>s+r.ma,0),wd=mine.filter(r=>r.w).reduce((s,r)=>s+r.ma,0);
  return{pr,pk,skipped:sk,rows:all?rows:mine,rem,tot,wd,left:Q(()=>1),lc:Q(r=>r.w),lo:Q(r=>!r.w),plan:{cash:wd,online:tot-wd}}}
 const spCash=()=>LG().filter(l=>{const i=findIt(l.i);return l.d>=S.cstart&&i&&((i.w&&!i.f)||(i.f&&l.u&&l.pm&&l.wh=='cash'))}),purse=()=>(S.copen||0)+sum(S.cashIn.filter(x=>x.d>=S.cstart))-sum(spCash())-ssum(LG().filter(l=>{const i=findIt(l.i);return i&&i.f&&!l.u&&l.wh=='cash'&&l.d>=S.cstart})),dailyNeed=()=>S.items.filter(i=>i.t=='day'&&i.w&&!i.off).reduce((s,i)=>s+i.a,0);
@@ -212,8 +214,8 @@ const whoSel=v=>true?`<div class="lbl">Who pays?</div><select id="fw">${[['a',S.
 const inp=(id,ph,t,v)=>`<input id="${id}" ${t?`type="number" inputmode="decimal"`:''} placeholder="${ph}" value="${v??''}">`;
 const mv=x=>x?(x.w?'c':x.acc||'bank'):'bank';
 function partnerCash(){const o=1-me(),sc=SCH(o),p=cur(sc),pr=period(p,sc);let t=0;
- const one=(id,a,who,w)=>{const sh=SH[effWho(who||'a')][o];if(!w||sh==0||a<=0)return;const L=LG().filter(l=>l.i==id&&!l.u&&inWin(l,pr)),ac=sum(L),pb=sum(L.filter(l=>(l.by===undefined?o:l.by)==o)),pf=L.some(l=>l.p),rem=pf?0:Math.max(0,a-ac);t+=Math.min(rem,Math.max(0,a*sh-pb))};
- S.items.forEach(it=>{if(it.off)return;if(skd(it.id,pr))return;if(it.until&&iso(pr.s).slice(0,7)>it.until)return;one(it.id,amt(it,pr,p.k,sc),it.who,it.w)});
+ const one=(id,a,who,w,dy)=>{const sh=SH[effWho(who||'a')][o];if(!w||sh==0||a<=0)return;const L=LG().filter(l=>l.i==id&&!l.u&&inWin(l,pr)),ac=sum(L),pb=sum(L.filter(l=>(l.by===undefined?o:l.by)==o)),pf=L.some(l=>l.p),rem=pf?0:Math.max(0,a-ac),dl=dy&&!pf?dLeft(dy,pr,sum(L.filter(l=>l.d==iso(new Date())))):null;t+=dl?dl.rem*sh:Math.min(rem,Math.max(0,a*sh-pb))};
+ S.items.forEach(it=>{if(it.off)return;if(skd(it.id,pr))return;if(it.until&&iso(pr.s).slice(0,7)>it.until)return;one(it.id,amt(it,pr,p.k,sc),it.who,it.w,it.t=='day'?it.a:0)});
  S.xt.filter(x=>x.d>=iso(pr.s)&&x.d<=iso(pr.t)).forEach(x=>one(x.id,x.a,x.who,x.w));return t}
 const tip=t=>`<span class="tip" data-t="${esc(t).replace(/"/g,'&quot;')}" onclick="event.stopPropagation();tipShow(this)">?</span>`;
 let _tp;function tipShow(e){const b=$('#tipb');b.textContent=e.dataset.t;b.style.display='block';clearTimeout(_tp);_tp=setTimeout(()=>b.style.display='none',7000)}
