@@ -43,6 +43,7 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 
 .tb{display:flex;align-items:flex-end;gap:6px;height:100px}.tb div{flex:1;background:linear-gradient(#FF5D8F,#6C5CE7);border-radius:6px 6px 0 0;min-height:2px}
 #login{max-width:340px;margin:16vh auto}
 #topbar{position:sticky;top:0;z-index:8;display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--bg);max-width:560px;margin:auto}#topbar b{font-size:16px}
+.net{font-size:11.5px;font-weight:700;border-radius:99px;padding:4px 10px;white-space:nowrap;background:#FFF0B8;color:#8A5E00;margin-left:8px;cursor:pointer}.net.sync{background:#E0E7FF;color:#3730A3}
 .tool{background:var(--soft);color:var(--ink);padding:7px 12px;font-size:18px;margin-left:8px;position:relative}
 .tip{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:var(--soft);color:var(--pri);font-size:12px;font-weight:700;margin-left:4px;cursor:pointer}
 #tipb{display:none;position:fixed;left:14px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#1F1B3A;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;z-index:60}
@@ -61,7 +62,7 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 
 <div id="lock"><div class="lk"><div style="font-size:40px">🔐</div><h2>Enter your PIN</h2><div id="ld" class="dots"></div><div id="lm" class="mut" style="min-height:18px"></div><div class="pad" id="lp"></div><button class="g" onclick="forgotPin()">Forgot PIN?</button></div></div>
 <div id="login" class="card" style="display:none;text-align:center"><div style="font-size:44px">💸</div><h2>Our Budget</h2><p class="mut">Log in to see your budget.</p>
 <input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="pri" onclick="login()">Log in</button><p id="err" class="bad"></p></div>
-<div id="app" style="display:none"><div id="topbar"><b>💸 Our Budget</b><span><button class="tool" id="fabn" onclick="noteSheet()">📝</button><button class="tool" id="fab" onclick="document.body.classList.toggle('calc')">🧮</button></span></div><div id="view"></div>
+<div id="app" style="display:none"><div id="topbar"><b>💸 Our Budget</b><span id="net" class="net" style="display:none" onclick="netInfo()"></span><span><button class="tool" id="fabn" onclick="noteSheet()">📝</button><button class="tool" id="fab" onclick="document.body.classList.toggle('calc')">🧮</button></span></div><div id="view"></div>
 <div id="calc"><div class="e" id="ce"></div><div class="d" id="cd">0</div><div class="k" id="ck"></div></div>
 <div id="rm"></div><div id="tipb"></div>
 <div id="tr"><button class="skip" onclick="tourEnd()">Skip tutorial ✕</button><div id="th"></div><div id="tt"></div></div>
@@ -516,6 +517,7 @@ const firebaseConfig={apiKey:"AIzaSyANUDGM0CVVn1nGz3QUWJxZJiQmjXUevfE",authDomai
 if(location.protocol==='file:')showErr('You opened the file from your computer. Please open your website link (https://…github.io/…) instead.');
 if(typeof firebase==='undefined'){showErr('The Firebase library could not load. A browser extension (ad or privacy blocker) or your network may be blocking it. Try a private window or turn the blocker off for this site.');throw new Error('firebase missing')}
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
+try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const EM={'pjvillacampa@gmail.com':1,'cruzjonvert@gmail.com':0},me=()=>EM[(auth.currentUser.email||'').toLowerCase()]??0,who=()=>me()?'pj':'jv';
 const sRef=()=>db.doc('budget/shared'),pRef=()=>db.doc('private/'+who()),oRef=()=>db.doc('pub/'+who()),tRef=()=>db.doc('pub/'+(me()?'jv':'pj'));
@@ -541,8 +543,18 @@ function persist(auto){if(!S||!M)return Promise.resolve();const fresh=allFresh()
  const out=[];for(let i=0;i<lops.length;i+=400){const b=db.batch();lops.slice(i,i+400).forEach(o=>o[0]=='set'?b.set(o[1],o[2]):b.delete(o[1]));out.push(b.commit())}
  const after=()=>Promise.all(mains.map(({ref,ex,d})=>{const u={...d.set};d.del.forEach(k=>u[k]=firebase.firestore.FieldValue.delete());return ex?ref.update(u).catch(()=>ref.set(u,{merge:true})):ref.set(d.set)}));
  const pd=JSON.stringify(pubData());const p2=pd!=lastP?(lastP=pd,[oRef().set(JSON.parse(pd))]):[];
- return Promise.all(out).then(after).then(()=>Promise.all(p2)).catch(fail)}
+ const migr=mains.some(({d})=>d.del.some(k=>LISTS.some(l=>l.k==k)));
+ return (migr?Promise.all(out).then(after):Promise.all([...out,after()])).then(()=>Promise.all(p2)).catch(fail)}
 const save=()=>persist(false);
+let PN={};
+/* Offline / syncing badge: "Offline" when the phone has no connection, "Syncing" while saved changes are still on their way to the database */
+function netUpd(){const b=$('#net');if(!b)return;const off=navigator.onLine===false,pend=Object.values(PN).some(Boolean);
+ if(off){b.className='net';b.textContent='📴 Offline';b.style.display=''}
+ else if(pend){b.className='net sync';b.textContent='⏳ Syncing';b.style.display=''}
+ else b.style.display='none'}
+function netInfo(){say(navigator.onLine===false?'You are offline. Everything you add is saved on this phone and goes to the database by itself when the signal is back.':'Your latest changes are still being sent. This clears by itself once they are saved.')}
+const pend=(k,s)=>{PN[k]=!!(s&&s.metadata&&s.metadata.hasPendingWrites);netUpd()};
+window.addEventListener('online',netUpd);window.addEventListener('offline',netUpd);
 function login(){$('#err').textContent='';auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).then(()=>{skipPin=true}).catch(()=>$('#err').textContent='Wrong email or password.')}
 async function pushDue(fresh){if(fresh!==undefined)FRESH=fresh;try{const c=await caches.open('due');await c.put('due.json',new Response(JSON.stringify({items:dueList(true).map(x=>({n:x.n,a:x.a,bal:x.bal,due:x.due,late:x.late})),cashLow:lowCash(),notes:noteLn().length})));
  if(!FRESH||!('Notification'in window)||Notification.permission!='granted')return;const reg=await navigator.serviceWorker.ready,day=today(),N=(k,t,b,tag)=>{if(localStorage.getItem(k)==day)return;localStorage.setItem(k,day);reg.showNotification(t,{body:b,icon:'icon-192.png',badge:'icon-192.png',tag})};
@@ -554,13 +566,13 @@ async function enableNotif(){if(!('Notification'in window))return say('This brow
  try{const g=await navigator.serviceWorker.ready;if(g.periodicSync)await g.periodicSync.register('due-check',{minInterval:12*36e5})}catch(e){}pushDue();render()}
 function autoTour(){if(LOCKED)return setTimeout(autoTour,1500);try{if(localStorage.getItem('tourSeen')!=APPV){localStorage.setItem('tourSeen',APPV);setTimeout(()=>tour(0),700)}}catch(e){}}
 function pinGate(){if(gated)return;gated=true;if(lsGet('pinreset')=='1'){lsSet('pinreset','');M.pinHash='';M.pinSalt='';cachePin();unlock();return}if(skipPin){cachePin();unlock();return}cachePin();if(M.pinHash){if(!LOCKED)lockNow()}else unlock()}
-function go(){if(!RS||!RM||LISTS.some(l=>!LC[l.k]))return;compose();mig();pinGate();render();persist(true);pushDue(sFresh);$('#splash').style.display='none';if(!tourChecked){tourChecked=true;autoTour()}}
-auth.onAuthStateChanged(u=>{$('#login').style.display=u?'none':'block';$('#app').style.display=u?'block':'none';unsubs.forEach(f=>f());unsubs=[];
+function go(){if(!RS||!RM||LISTS.some(l=>!LC[l.k]))return;compose();mig();pinGate();render();netUpd();persist(true);pushDue(sFresh);$('#splash').style.display='none';if(!tourChecked){tourChecked=true;autoTour()}}
+auth.onAuthStateChanged(u=>{$('#login').style.display=u?'none':'block';$('#app').style.display=u?'block':'none';unsubs.forEach(f=>f());unsubs=[];PN={};
  if(!u){$('#splash').style.display='none';unlock();gated=false;skipPin=false;S=M=OP=null;RS=RM=null;LC={};LST={};FL={};lastS={};lastM={};lastP='';sFresh=mFresh=false;return}
  const opt={includeMetadataChanges:true};
- unsubs.push(sRef().onSnapshot(opt,s=>{if(!s.exists){if(s.metadata.fromCache)return;RS=clone(DEF);SEX=false;lastS={}}else{RS=s.data();SEX=true;lastS=mapOf(RS)}sFresh=!s.metadata.fromCache;go()},fail));
- unsubs.push(pRef().onSnapshot(opt,s=>{if(!s.exists){if(s.metadata.fromCache)return;RM=MDEF();MEX=false;lastM={}}else{RM=s.data();MEX=true;lastM=mapOf(RM)}mFresh=!s.metadata.fromCache;go()},fail));
- LISTS.forEach(l=>unsubs.push(colRef(l).onSnapshot(opt,s=>{LC[l.k]=s.docs.map(d=>d.data());const m={};s.docs.forEach(d=>m[d.id]=JSON.stringify(d.data()));LST[l.k]=m;if(!s.metadata.fromCache)FL[l.k]=true;go()},fail)));
+ unsubs.push(sRef().onSnapshot(opt,s=>{pend('s',s);if(!s.exists){if(s.metadata.fromCache)return;RS=clone(DEF);SEX=false;lastS={}}else{RS=s.data();SEX=true;lastS=mapOf(RS)}sFresh=!s.metadata.fromCache;go()},fail));
+ unsubs.push(pRef().onSnapshot(opt,s=>{pend('p',s);if(!s.exists){if(s.metadata.fromCache)return;RM=MDEF();MEX=false;lastM={}}else{RM=s.data();MEX=true;lastM=mapOf(RM)}mFresh=!s.metadata.fromCache;go()},fail));
+ LISTS.forEach(l=>unsubs.push(colRef(l).onSnapshot(opt,s=>{pend(l.k,s);LC[l.k]=s.docs.map(d=>d.data());const m={};s.docs.forEach(d=>m[d.id]=JSON.stringify(d.data()));LST[l.k]=m;if(!s.metadata.fromCache)FL[l.k]=true;go()},fail)));
  unsubs.push(tRef().onSnapshot(s=>{OP=s.exists?s.data():null;if(S&&M)render()},()=>{}))});
 setInterval(()=>{if(S&&M)pushDue()},300000);
 setTimeout(()=>{if(auth.currentUser&&!(S&&M))showErr('Still loading your data. Check your internet connection and the Firestore rules.')},12000);
